@@ -14,7 +14,7 @@ An independent data-quality scorecard for storm overflow (sewage spill) monitori
 - **The official counts reproduce.** A literal reading of the 12/24 counting rule matches the reported 2024 and 2025 spill counts exactly for 97–100% of overflows. One overflow-year is a clear mismatch: Crossness WWTW 2024, reported 30, recounted 34.
 - **The live feeds are the weak link.** 55 overflows in the 2025 returns never appear in the companies' feeds (44 Southern, 11 Thames). Southern's feed carries 72 IDs found in no EA data, and 43 overflows sit more than 1 km from where the return puts them.
 - **Rainfall explains when overflows spill.** A per-company rain model ranks spill-start days with an out-of-sample AUC of 0.89–0.95. That exposes monitors whose spills don't follow rain, such as TWL00360 and SWS00166 in 2026.
-- **Both companies average an A** for 2025 data trustworthiness (Southern 94.7, Thames 94.5 out of 100). The score measures the data, not how much an overflow spills.
+- **Both companies average an A** for 2025 data trustworthiness (Southern 96.1, Thames 95.2 out of 100). The score measures the data, not how much an overflow spills.
 
 Every flag is a lead for checking, not a finding of fault.
 
@@ -98,14 +98,14 @@ Of 647 discharges lasting 7+ days, 315 screen as plausible groundwater or wet-se
 | Location | Feed vs return coordinates | < 50 m 100, < 200 m 75, < 1 km 40, else 0 |
 | Rain independence | Rain flags, 2025 onwards | No flags 100, one 50, two or more 0 |
 
-Grades: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, E < 40. Each deduction is a named `suspect_*` flag with an evidence sentence. Missing from the live feed scores 0 on that check by design. Since 1 January 2025 the law has required English sewerage companies to publish every storm overflow discharge within an hour ([Water Industry Act 1991, s.141DA](https://www.legislation.gov.uk/ukpga/1991/56/section/141DA)). The Act doesn't name the Hub feed, and it allows exceptions by regulation, so a missing overflow is strong evidence of a publishing gap, not proof of a breach. Rain evidence includes 2026, which moved TWL00360 and SWS00163 from A to B and C. Full method: [docs/SCORECARD.md](docs/SCORECARD.md).
+Grades: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, E < 40. Each deduction is a named `suspect_*` flag with an evidence sentence. Missing from the live feed scores 0 on that check, but only where the EA data shows the overflow still discharging after 2025, because the feed has only been polled since December 2026. The other 53 missing overflows are flagged but not scored on that check, so most of them can't be graded. Since 1 January 2025 the law has required English sewerage companies to publish every storm overflow discharge within an hour ([Water Industry Act 1991, s.141DA](https://www.legislation.gov.uk/ukpga/1991/56/section/141DA)). The Act doesn't name the Hub feed, and it allows exceptions by regulation, so a missing overflow is strong evidence of a publishing gap, not proof of a breach. Rain evidence includes 2026, which moved TWL00360 and SWS00163 from A to B and C. Full method: [docs/SCORECARD.md](docs/SCORECARD.md).
 
-The equal weights are a judgement call, so `make sensitivity` re-scores everything under other weightings. Both companies stay A under every weighting tried, but the 0.2-point lead of Southern over Thames reverses under some of them, so it isn't a ranking. 10 of the 11 D grades are overflows that are missing from the live feed and also have low monitor uptime. They stay D under moderate re-weighting, but they depend on how much weight the live-feed check gets. Details: [docs/SCORECARD.md](docs/SCORECARD.md#how-much-the-grades-depend-on-the-weights).
+The equal weights are a judgement call, so `make sensitivity` re-scores everything under other weightings. Both companies stay A under every weighting tried, and the two D grades (TWL00636 and TWL00811) stay D or E in most of them. Southern scores higher than Thames, but mostly because 43 of its overflows can't be graded, so that isn't a ranking. The live feed has only been polled since December 2026, so an overflow missing from it scores 0 for 2025 only if the EA data shows it still discharging in 2026. Details: [docs/SCORECARD.md](docs/SCORECARD.md#how-much-the-grades-depend-on-the-weights).
 
-| Grades, 2025 data (8 Dec 2026 run) | A | B | C | D | Not graded | Company score |
+| Grades, 2025 data (8 Dec 2026 data, 11 Dec 2026 rules) | A | B | C | D | Not graded | Company score |
 |---|---|---|---|---|---|---|
-| Southern (977 overflows) | 778 | 137 | 51 | 9 | 2 | 94.7 |
-| Thames (581 overflows) | 458 | 95 | 25 | 2 | 1 | 94.5 |
+| Southern (977 overflows) | 778 | 137 | 19 | 0 | 43 | 96.1 |
+| Thames (581 overflows) | 458 | 95 | 16 | 2 | 10 | 95.2 |
 
 Count agreement is near perfect for both companies (100.0 and 99.8 out of 100). Rain independence is the weakest check, especially for Thames (82.3 against Southern's 91.6).
 
