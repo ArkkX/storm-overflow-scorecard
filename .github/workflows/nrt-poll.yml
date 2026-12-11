@@ -1,0 +1,94 @@
+# Polls the National Storm Overflow Hub live feeds every 15 minutes and commits only the rows
+# that changed to the `nrt-data` branch (see src/sos/nrt_store.py and docs/NRT_CLOUD.md).
+#
+# - schedule: GitHub runs this only from the default branch, and may start it late or skip a slot
+#   when Actions is busy. Every run is logged in polls.csv, so gaps are visible, not silent.
+# - workflow_dispatch: run by hand (Actions tab -> "Live-feed poll" -> Run workflow).
+#   Set dry_run to fetch without committing.
+# - pull_request: a dry run, to check the GitHub runner can reach the feeds before merging.
+name: Live-feed poll
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"   # off the hour, when GitHub's scheduler is least busy
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Fetch but do not commit"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - ".github/workflows/nrt-poll.yml"
+      - "src/sos/nrt.py"
+      - "src/sos/nrt_store.py"
+      - "src/sos/http.py"
+      - "config/sources.yaml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nrt-poll
+  cancel-in-progress: false
+
+env:
+  DATA_BRANCH: nrt-data
+  DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run == true }}
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin "$DATA_BRANCH" >/dev/null; then
+            git fetch --depth=1 origin "$DATA_BRANCH"
+            git worktree add -B "$DATA_BRANCH" store FETCH_HEAD
+          else
+            echo "No $DATA_BRANCH branch yet; this run starts it."
+            git worktree add --orphan -b "$DATA_BRANCH" store
+          fi
+
+      - name: Poll
+        run: uv run --frozen sos nrt-poll --store store/nrt
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f store/nrt/polls.csv ]; then
+            { echo '```'; head -1 store/nrt/polls.csv; tail -n 2 store/nrt/polls.csv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit and push
+        if: env.DRY_RUN != 'true'
+        working-directory: store
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nrt
+          git commit -q -m "nrt poll $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do
+            git push origin "HEAD:$DATA_BRANCH" && exit 0
+            sleep $((i * 5))
+            git pull --rebase --depth=1 origin "$DATA_BRANCH" || true
+          done
+          exit 1
+
+      - name: Keep the dry-run output
+        if: env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nrt-dry-run
+          path: store/nrt
+          retention-days: 7

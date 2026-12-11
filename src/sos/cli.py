@@ -7,7 +7,7 @@ import sys
 import uuid
 from datetime import datetime, timezone
 
-from . import db, ea_annual, ea_startstop, nrt, rainfall
+from . import db, ea_annual, ea_startstop, nrt, nrt_store, rainfall
 from .config import load_settings
 
 log = logging.getLogger("sos")
@@ -126,6 +126,14 @@ def main(argv=None) -> int:
     sc.add_argument("--data-dir", default=None)
     sc.add_argument("--csv", action="store_true", help="also write report CSVs to data/reports/")
     sc.add_argument("-v", "--verbose", action="store_true")
+    npl = sub.add_parser("nrt-poll", help="poll the live feeds once into a compact CSV store (the cloud poller)")
+    npl.add_argument("--store", required=True, help="store directory, e.g. a checkout of the nrt-data branch")
+    npl.add_argument("--companies", default=None, help="e.g. TWL,SWS or 'all' (default: config)")
+    npl.add_argument("-v", "--verbose", action="store_true")
+    nld = sub.add_parser("nrt-load", help="load polls from a CSV store into nrt_snapshot (skips polls already held)")
+    nld.add_argument("--store", required=True)
+    nld.add_argument("--data-dir", default=None)
+    nld.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S")
@@ -133,6 +141,17 @@ def main(argv=None) -> int:
         return run_ingest(args)
     if args.cmd == "analyse":
         return run_analyse(args)
+    if args.cmd == "nrt-poll":
+        res = nrt_store.poll(load_settings(args.companies), args.store)
+        return 0 if res and any(r["status"] == "ok" for r in res) else 1
+    if args.cmd == "nrt-load":
+        s = load_settings(None, args.data_dir)
+        con = db.connect(s.db_path)
+        n = nrt_store.load(con, args.store)
+        db.export_parquet(con, s.parquet_dir, ["nrt_snapshot"])
+        log.info("nrt_snapshot: +%d rows from %s", n, args.store)
+        con.close()
+        return 0
     if args.cmd == "score":
         return run_score(args)
     if args.cmd in ("model", "validate", "raincheck"):

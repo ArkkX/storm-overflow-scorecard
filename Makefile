@@ -1,4 +1,4 @@
-.PHONY: setup ingest ingest-all nrt analyse model validate raincheck score dashboard test clean
+.PHONY: setup ingest ingest-all nrt analyse model validate raincheck score dashboard test clean nrt-sync
 
 setup:
 	uv sync --extra dev --extra dashboard
@@ -43,3 +43,11 @@ score:
 # Dashboard (reads the snapshot `make score` writes to data/dashboard/). Opens on localhost:8501.
 dashboard:
 	uv run --extra dashboard streamlit run app/dashboard.py
+
+# Live-feed history from the cloud poller (.github/workflows/nrt-poll.yml): download the
+# nrt-data branch and add its polls to nrt_snapshot. Polls already in the warehouse are skipped.
+NRT_REPO ?= ArkkX/storm-overflow-scorecard
+nrt-sync:
+	rm -rf data/nrt-store && mkdir -p data/nrt-store
+	curl -fsSL https://codeload.github.com/$(NRT_REPO)/tar.gz/refs/heads/nrt-data | tar xz -C data/nrt-store --strip-components=1
+	uv run sos nrt-load --store data/nrt-store/nrt
