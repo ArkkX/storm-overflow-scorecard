@@ -1,0 +1,3 @@
+fetched_at_utc,company_code,status,rows,new,changed,removed,feed_last_updated_utc,error
+2026-12-11T23:45:23+00:00,TWL,ok,573,573,0,0,2026-12-11T23:43:55+00:00,
+2026-12-11T23:45:23+00:00,SWS,ok,1006,1006,0,0,2026-04-30T11:00:00+00:00,
