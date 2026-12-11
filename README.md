@@ -191,4 +191,6 @@ Designed and directed by Aasrit: the question, the scope, the choice of sources 
 
 ## Licences and attribution
 
+The code is released under the [MIT Licence](LICENSE). The data it downloads keeps its own licence:
+
 Contains Environment Agency information © Environment Agency and/or database right, licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Thames Water and Southern Water storm overflow activity data, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spill counting method as defined by Ofwat/Environment Agency. See `docs/SOURCES.md` for details.
