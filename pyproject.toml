@@ -3,6 +3,7 @@ name = "storm-overflow-scorecard"
 version = "0.1.0"
 description = "Independent data-quality scorecard for storm overflow EDM data in England"
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = [
   "duckdb>=1.1",
   "pandas>=2.2",
