@@ -134,6 +134,14 @@ def main(argv=None) -> int:
     nld.add_argument("--store", required=True)
     nld.add_argument("--data-dir", default=None)
     nld.add_argument("-v", "--verbose", action="store_true")
+    se = sub.add_parser("sensitivity", help="how grades shift under other scorecard weights (needs score)")
+    se.add_argument("--draws", type=int, default=2000, help="random Dirichlet weightings to try")
+    se.add_argument("--seed", type=int, default=0)
+    se.add_argument("--alpha", type=float, default=1.0,
+                    help="Dirichlet concentration: 1 = any weighting equally likely, larger = closer to equal")
+    se.add_argument("--data-dir", default=None)
+    se.add_argument("--csv", action="store_true", help="also write report CSVs to data/reports/")
+    se.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S")
@@ -154,6 +162,8 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "score":
         return run_score(args)
+    if args.cmd == "sensitivity":
+        return run_sensitivity(args)
     if args.cmd in ("model", "validate", "raincheck"):
         return run_day34(args)
     return 2
@@ -222,6 +232,40 @@ def run_score(args) -> int:
         ].round(1).to_string(index=False))
     finally:
         con.close()
+    return 0
+
+
+def run_sensitivity(args) -> int:
+    """Reads the score_overflow snapshot that `sos score` writes, so it never opens the live
+    DuckDB file (the poller writes to it)."""
+    import pandas as pd
+    from . import sensitivity
+    pd.set_option("display.width", 250)
+    pd.set_option("display.max_columns", 40)
+    s = load_settings(None, args.data_dir)
+    src = s.data_dir / "dashboard" / "score_overflow.parquet"
+    if not src.exists():
+        log.error("%s not found: run `sos score` first", src)
+        return 1
+    cfg = dict(s.raw.get("scorecard", {}) or {})
+    out = sensitivity.run(pd.read_parquet(src), cfg, draws=args.draws, seed=args.seed, alpha=args.alpha)
+    rep = s.data_dir / "reports"
+    rep.mkdir(parents=True, exist_ok=True)
+    for name, df in out.items():
+        if args.csv:
+            df.to_csv(rep / f"{name}.csv", index=False)
+    sch = out["sens_schemes"]
+    print("\n== named weighting schemes, per company")
+    print(sch[sch.company_code != "ALL"][["scheme", "company_code", "score", "score_change", "company_grade",
+                                          "grade_A", "grade_B", "grade_C", "grade_D", "grade_E",
+                                          "overflows_changing_grade", "d_or_e", "d_or_e_also_in_baseline",
+                                          "spearman_vs_equal"]].round(3).to_string(index=False))
+    print(f"\n== {args.draws} random Dirichlet({args.alpha:g}) weightings, per company")
+    print(out["sens_random_company"].round(3).to_string(index=False))
+    print(out["sens_random_summary"].to_string(index=False))
+    st = out["sens_overflow_stability"]
+    print("\n== overflows graded D or E under any random weighting")
+    print(st[st.share_d_or_e > 0].drop(columns=[c for c in ["site_name_ea"] if c in st]).round(2).to_string(index=False))
     return 0
 
 

@@ -30,6 +30,8 @@ The scored year is 2025. That is the latest year with both an EA annual return a
 
 Since 1 January 2025, English sewerage companies must publish every storm overflow discharge within an hour ([Water Industry Act 1991, s.141DA](https://www.legislation.gov.uk/ukpga/1991/56/section/141DA)). The Act doesn't name the National Storm Overflow Hub feed and allows exceptions by regulation, so an overflow in the annual return that never appears in the feed is strong evidence of a gap in the published data, not proof of a breach. Aasrit decided to keep it at 0 on 8 Dec 2026.
 
+**Only where the overflow is still operating.** The feed has only been polled since 3 December 2026, nearly a year after the end of the 2025 score year, so absence from today's feed says nothing about 2025 for an overflow that has since closed or changed ID. A missing overflow therefore scores 0 only when the EA start/stop data shows it discharging after the score year (in 2026). Otherwise the live-feed check is not scored, and the overflow gets a `suspect_missing_from_live_feed_not_scored` flag that keeps it visible. Set `scorecard.missing_feed_needs_later_discharges: false` to go back to scoring every missing overflow 0.
+
 ### Why equal weights
 
 No source tells us that one failure mode matters more than another. Equal weights are the simplest choice we can defend. The component scores are all published, so anyone can re-weight them.
@@ -77,3 +79,24 @@ All three variants are reported in `fct_rain_model_score` so the change is visib
 - Expected dry-day starts fit 2025 and 2026 well. In 2024 they fall well short of what was observed (SWS 776 observed vs 278 expected; TWL 775 vs 511), probably because of the very wet winter of 2023/24 and high groundwater. A dry-day flag based on 2024 would be weak, and the scorecard uses 2025 onward.
 - The model only uses days with a complete rain history (97 days back). Where a gauge has gaps, spill starts on those days are left out of the observed and the expected counts alike. The flags stay fair, but they understate the problem. TWL00360 in 2026 is an example: the gauge has readings for 175 of 273 days, and the flag counts 8 of its 30 dry-day starts.
 - The nearest rain gauge can be several km away. Convective summer storms can miss it, which makes starts look dry.
+
+## How much the grades depend on the weights
+
+`make sensitivity` (or `uv run sos sensitivity --csv [--alpha 10]`) re-weights the published component scores and reports what moves. It reads the `score_overflow` snapshot that `make score` writes, re-runs no analysis, and uses the scorecard's own rules: NA components are skipped and the weights renormalised, and fewer than 3 scored components means "not graded". It tries:
+
+- **Named schemes:** drop one component (the other four get 25% each) or double one (it gets 1/3, the others 1/6 each). Ten schemes besides equal.
+- **Random weights:** 2,000 draws from a Dirichlet distribution (seed 0). With `--alpha 1` (the default) every weighting that sums to 1 is equally likely, including extreme ones: in 5% of draws one component gets more than 69%. With `--alpha 10` each weight usually stays between 11% and 30%, a "reasonable people could differ" range.
+
+Outputs in `data/reports/`: `sens_schemes.csv` (per scheme and company: score, grade counts, grade moves, D/E overflows gained and lost, Spearman rank correlation with equal weights), `sens_random_company.csv`, `sens_random_summary.csv` and `sens_overflow_stability.csv` (per overflow: score range, best and worst grade, share of draws with the same grade, share graded D or E).
+
+**Results on the 8 Dec 2026 scores (2025, 1,505 graded overflows, missing feed scored only where the overflow still discharges):**
+
+- **Both companies are A under every weighting tried.** Across the ten named schemes SWS ranges from 94.9 to 96.9 and TWL from 93.9 to 96.3. Under fully random weights the lowest company score is 90.4 (TWL).
+- **SWS scores higher than TWL under every named scheme,** by 0.9 points with equal weights, and in 80% of fully random draws (98% at alpha 10). Treat this with care: most of the lead comes from which overflows are graded at all. 43 SWS overflows (and 10 TWL) are not graded because they are missing from the feed with no discharges since 2025, and 9 of those SWS overflows had low uptime. Under the earlier rule, which scored all of them 0, SWS led by only 0.2 points and TWL came out ahead under three of the ten schemes.
+- **Only 2 overflows are D, and both are robust.** TWL00636 (in the feed but offline while discharging, and failing the location and rain checks) is D or E in 95% of alpha-10 draws. TWL00811 (missing from the feed while still discharging in 2026) is D or E in 70%. Neither is D or E in every fully random draw, because putting almost all the weight on the count check gives both a C. The named schemes give 1 to 7 D or E grades, except doubling the location weight, which gives 25.
+- **Most overflow grades are stable.** 1,036 of 1,505 (69%) keep their equal-weights grade in at least 90% of fully random draws, and 1,179 (78%) at alpha 10. The moves are mostly overflows sitting at a grade boundary: many A grades are exactly 90.0 (four components at 100, rain independence at 50), and any extra weight on rain drops them to B.
+- **Overflow rankings mostly hold.** The Spearman correlation with the equal-weights scores is 0.83 to 1.00 for every scheme except dropping completeness (0.73), probably because many overflows tie on the other components and completeness is what separates them.
+
+Under the earlier rule (every overflow missing from the feed scored 0, `missing_feed_needs_later_discharges: false`) there were 11 D grades. 10 of them were overflows missing from the feed that also had EDM uptime below 90%. Dropping the live-feed check removed 10 of the 11, and doubling it gave 52 D or E grades, so that D list rested on the live-feed weight.
+
+In short: the A grades for both companies hold under any weighting, and so do the two D grades. The gap between the companies is mostly about which overflows can be graded, so it shouldn't be read as a ranking.

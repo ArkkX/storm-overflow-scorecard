@@ -45,6 +45,8 @@ DEFAULTS = {
     "location_flag_m": 200,
     "id_match_m": 50,                           # unmatched feed ID this close to an outlet = likely alias
     "id_mismatch_score": 50,                    # live_feed score when the overflow is only there under another ID
+    # missing from the feed scores 0 only if the EA data shows discharges after the score year
+    "missing_feed_needs_later_discharges": True,
     # rain independence
     "min_starts": 10,                           # fewer spill starts: too little to judge
     "excess_p": 0.001, "excess_ratio": 2.0,     # Poisson tail and observed/expected ratio
@@ -145,8 +147,13 @@ def completeness_component(rec: pd.DataFrame, mon: pd.DataFrame, cfg) -> tuple[p
 
 
 def live_feed_component(ids: pd.DataFrame, nrt: pd.DataFrame, off: pd.DataFrame, lat: pd.DataFrame,
-                        loc: pd.DataFrame, cfg, unm: pd.DataFrame | None = None) -> tuple[pd.DataFrame, list]:
+                        loc: pd.DataFrame, cfg, unm: pd.DataFrame | None = None,
+                        active: dict | None = None) -> tuple[pd.DataFrame, list]:
+    """active: {(company, overflow): latest EA discharge start after the score year}. None = treat every
+    overflow as active (the 8 Dec 2026 rule: missing from the feed always scores 0)."""
     polled = set(nrt["company_code"]) if not nrt.empty else set()
+    first_poll = (f"{pd.to_datetime(nrt['first_poll']).min():%d %b %Y}"
+                  if not nrt.empty and "first_poll" in nrt else "the poller started")
     # Keyed on (company, overflow): a feed can carry another company's IDs.
     K = ["company_code", "overflow_id"]
     n = nrt.set_index(K) if not nrt.empty else pd.DataFrame()
@@ -182,9 +189,23 @@ def live_feed_component(ids: pd.DataFrame, nrt: pd.DataFrame, off: pd.DataFrame,
             rows.append(row)
             continue
         if key not in n.index:
-            row.update(in_live_feed=False, live_feed=0.0)
-            flags.append((oid, "live_feed", "suspect_missing_from_live_feed",
-                          f"in the {cfg['year']} annual return but never seen in {r.company_code}'s live feed"))
+            # The feed has only been polled since the poller started (December 2026), long after the
+            # score year. Absence today is evidence about the score year only if the overflow is
+            # still operating: the EA start/stop data shows it discharging after the score year.
+            # Otherwise it may have been closed or renamed since, so the check is not assessable.
+            since = None if active is None else active.get(key)
+            row["in_live_feed"] = False
+            if active is None or since is not None:
+                row["live_feed"] = 0.0
+                ev_txt = "" if since is None else f"; the EA start/stop data shows it still discharging after {cfg['year']} (latest start {since:%Y-%m-%d})"
+                flags.append((oid, "live_feed", "suspect_missing_from_live_feed",
+                              f"in the {cfg['year']} annual return but never seen in {r.company_code}'s live feed "
+                              f"(polled since {first_poll}){ev_txt}"))
+            else:
+                flags.append((oid, "live_feed", "suspect_missing_from_live_feed_not_scored",
+                              f"in the {cfg['year']} annual return but never seen in {r.company_code}'s live feed "
+                              f"(polled since {first_poll}). Not scored: the EA data has no discharges after "
+                              f"{cfg['year']}, so it may have closed or changed ID since"))
             rows.append(row)
             continue
         row["in_live_feed"] = True
@@ -293,6 +314,11 @@ def build(con, cfg: dict | None = None) -> dict[str, pd.DataFrame]:
     lat = _df(con, "nrt_latest_event_check", "SELECT company_code, overflow_id, check_status FROM nrt_latest_event_check")
     unm = _df(con, "val_nrt_unmatched_ids", "SELECT company_code, overflow_id, nearest_ar_id, nearest_ar_m FROM val_nrt_unmatched_ids")
     loc = _df(con, "val_nrt_location_check", "SELECT company_code, overflow_id, distance_m, band FROM val_nrt_location_check")
+    active = None
+    if cfg.get("missing_feed_needs_later_discharges", True) and _has(con, "ea_startstop_events"):
+        a = con.execute("""SELECT company_code, overflow_id, max(start_utc) AS last_start FROM ea_startstop_events
+                           WHERE year(start_utc) > ? GROUP BY 1, 2""", [yr]).df()
+        active = {(x.company_code, x.overflow_id): x.last_start for x in a.itertuples(index=False)}
     resp = _df(con, "fct_rain_response", "SELECT * FROM fct_rain_response WHERE year >= ?", [yr])
     lr = _df(con, "fct_long_record_rain", "SELECT * FROM fct_long_record_rain")
     # Groundwater context: only where the company gives groundwater/infiltration as a REASON for
@@ -308,7 +334,7 @@ def build(con, cfg: dict | None = None) -> dict[str, pd.DataFrame]:
     flags = []
     parts = []
     for fn, args, kw in [(count_component, (rec, sens), {}), (completeness_component, (rec, mon), {}),
-                         (live_feed_component, (ids, nrt, off, lat, loc), {"unm": unm}),
+                         (live_feed_component, (ids, nrt, off, lat, loc), {"unm": unm, "active": active}),
                          (rain_component, (ids, resp, lr, gw_ids), {})]:
         df, fl = fn(*args, cfg, **kw)
         parts.append(df)

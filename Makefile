@@ -1,4 +1,4 @@
-.PHONY: setup ingest ingest-all nrt analyse model validate raincheck score dashboard test clean nrt-sync
+.PHONY: setup ingest ingest-all nrt analyse model validate raincheck score sensitivity dashboard test clean nrt-sync
 
 setup:
 	uv sync --extra dev --extra dashboard
@@ -39,6 +39,10 @@ clean:
 # Day 5: data-quality scorecard (needs analyse, model and validate).
 score:
 	uv run sos score --csv
+
+# How grades shift under other weights (reads the snapshot `make score` writes).
+sensitivity:
+	uv run sos sensitivity --csv
 
 # Dashboard (reads the snapshot `make score` writes to data/dashboard/). Opens on localhost:8501.
 dashboard:

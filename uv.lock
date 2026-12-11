@@ -1368,7 +1368,7 @@ requires-dist = [
     { name = "python-calamine", specifier = ">=0.2" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "requests", specifier = ">=2.31" },
-    { name = "streamlit", marker = "extra == 'dashboard'", specifier = ">=1.40" },
+    { name = "streamlit", marker = "extra == 'dashboard'", specifier = ">=1.50" },
 ]
 provides-extras = ["dev", "dashboard"]
 

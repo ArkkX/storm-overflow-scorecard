@@ -108,3 +108,18 @@ def test_live_feed_alias_id_scores_half():
     f = {o: (n, e) for o, _, n, e in flags}
     assert f["SWS1"][0] == "suspect_feed_uses_different_id" and "SWS90001" in f["SWS1"][1]
     assert f["SWS2"][0] == "suspect_missing_from_live_feed"
+
+
+def test_missing_from_feed_scores_zero_only_if_still_discharging():
+    """The feed is polled from Dec 2026: absence says nothing about 2025 for an overflow that may have closed."""
+    ids = pd.DataFrame({"overflow_id": ["TWL1", "TWL2"], "company_code": "TWL"})
+    nrt = pd.DataFrame({"company_code": ["TWL"], "overflow_id": ["TWL9"], "flag_offline_throughout": [False],
+                        "polls": [10], "first_poll": [pd.Timestamp("2026-12-03", tz="UTC")],
+                        "latest_status_since": [pd.Timestamp("2026-12-01", tz="UTC")]})
+    active = {("TWL", "TWL1"): pd.Timestamp("2026-08-01", tz="UTC")}
+    df, flags = sc.live_feed_component(ids, nrt, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), CFG, active=active)
+    s = df.set_index("overflow_id")["live_feed"]
+    assert s["TWL1"] == 0 and np.isnan(s["TWL2"])
+    f = {o: (n, e) for o, _, n, e in flags}
+    assert f["TWL1"][0] == "suspect_missing_from_live_feed" and "2026-08-01" in f["TWL1"][1]
+    assert f["TWL2"][0] == "suspect_missing_from_live_feed_not_scored" and "03 Dec 2026" in f["TWL2"][1]
