@@ -185,7 +185,7 @@ data/                   raw downloads, DuckDB, Parquet (git-ignored)
 
 ## Credits
 
-Built by Aasrit, with the help of [Claude](https://claude.ai) (Anthropic), which assisted with the code, the analysis and this write-up.
+Designed and directed by Aasrit: the question, the scope, the choice of sources and the judgement calls in the scorecard (such as fixing the rain model before scoring, and scoring overflows missing from the live feed as 0) were theirs, and every result was run and reviewed on their machine. [Claude](https://claude.ai) (Anthropic) was used as a coding and writing assistant and drafted much of the code and documentation under that direction.
 
 ## Licences and attribution
 
