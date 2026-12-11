@@ -91,7 +91,7 @@ jobs:
 
       - name: Keep the dry-run output
         if: env.DRY_RUN == 'true'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: nrt-dry-run
           path: store/nrt
