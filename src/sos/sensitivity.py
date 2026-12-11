@@ -28,9 +28,11 @@ SHORT = {"count_agreement": "count", "completeness": "completeness", "live_feed"
          "location": "location", "rain_independence": "rain"}
 
 
-def named_schemes() -> dict[str, np.ndarray]:
+def named_schemes(base: dict | None = None) -> dict[str, np.ndarray]:
+    """'equal' is the baseline: the configured scorecard weights (equal unless changed), normalised."""
     k = len(COMPONENTS)
-    out = {"equal": np.full(k, 1 / k)}
+    b = np.array([float((base or {}).get(c, 1 / k)) for c in COMPONENTS])
+    out = {"equal": b / b.sum()}
     for i, c in enumerate(COMPONENTS):
         w = np.full(k, 1 / (k - 1))
         w[i] = 0
@@ -86,7 +88,7 @@ def run(ov: pd.DataFrame, cfg: dict | None = None, draws: int = 2000, seed: int 
     companies = sorted(pd.unique(comp))
 
     # ---------------------------------------------------------------- named schemes
-    schemes = named_schemes()
+    schemes = named_schemes(cfg.get("weights"))
     names = list(schemes)
     W = np.vstack([schemes[n] for n in names])
     S = overall_scores(ov, W)

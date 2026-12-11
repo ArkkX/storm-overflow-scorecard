@@ -61,3 +61,10 @@ def test_sensitivity_cli_end_to_end(data_dir, fake_http):
         assert main([c, "--data-dir", str(data_dir)]) == 0
     assert main(["sensitivity", "--data-dir", str(data_dir), "--csv", "--draws", "50"]) == 0
     assert (data_dir / "reports" / "sens_schemes.csv").exists()
+
+
+def test_baseline_follows_configured_weights():
+    w = {c: 1.0 for c in sc.COMPONENTS} | {"live_feed": 3.0}
+    out = se.run(ov(), {"weights": w}, draws=10)
+    row = out["sens_schemes"].query("scheme == 'equal' and company_code == 'ALL'").iloc[0]
+    assert row["w_live_feed"] == pytest.approx(3 / 7, abs=1e-4) and row["overflows_changing_grade"] == 0
