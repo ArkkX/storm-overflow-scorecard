@@ -7,12 +7,17 @@ An independent data-quality scorecard for storm overflow (sewage spill) monitori
 ![Dashboard: company comparison](docs/img/company.png)
 ![Dashboard: drill-down for TWL00360, daily rain against spill days](docs/img/drilldown.png)
 
-## Headline results
+## What the data shows
 
-- **The official counts reproduce.** A literal reading of the 12/24 counting rule matches the reported 2024 and 2025 spill counts exactly for 97–100% of overflows. One overflow-year is a clear mismatch: Crossness WWTW 2024, reported 30, recounted 34.
-- **The live feeds are the weak link.** 55 overflows in the 2025 returns never appear in the companies' feeds (44 Southern, 11 Thames). Southern's feed carries 72 IDs found in no EA data, and 43 overflows sit more than 1 km from where the return puts them.
-- **Rainfall explains when overflows spill.** A per-company rain model ranks spill-start days with an out-of-sample AUC of 0.89–0.95. That exposes monitors whose spills don't follow rain, such as TWL00360 and SWS00166 in 2026.
-- **Both companies average an A** for 2025 data trustworthiness (Southern 96.1, Thames 95.2 out of 100). The score measures the data, not how much an overflow spills.
+**Both companies look fine on average, and the average hides a handful of monitors and records that don't add up.** Thames and Southern both average an A for how far their 2025 data can be trusted (95.2 and 96.1 out of 100), and 97–100% of their reported spill counts can be rebuilt exactly from the EA's raw records. These are the cases that can't:
+
+- **SWS00166 looks like a faulty sensor.** It logged 99 spill starts in 2026 against 3.8 expected from rainfall, a year after its monitor was working only 48% of the time.
+- **TWL00360, Savoy Street CSO, spills when it doesn't rain.** 30 of its 61 spill days in 2026 were dry, and it is *less* likely to spill on a rainy day (AUC 0.35).
+- **Crossness WWTW (TWL00123) doesn't reconcile.** Thames reported 30 spills for 2024. The EA's own records recount to 34, no reading of the counting rule gives 30, and the records add up to 229.3 hours against 232.6 reported.
+- **6 Thames monitors show as offline in the live feed while the EA records them discharging.** TWL00636 has 71 recorded discharges after the date the feed gives for it going offline (18 June).
+- **43 overflows are in two places at once.** The live feed and the annual return put them more than 1 km apart. SWS00347 is 119 km out: Kent in one, the Hampshire coast in the other.
+
+Behind these sit wider gaps: 55 overflows in the 2025 returns never appear in the live feeds, and Southern's feed carries 72 IDs that appear in no EA data. The company grades are supporting evidence, not a ranking: Southern scores higher mostly because 43 of its overflows that are missing from the feed can't be graded, and only two overflows grade D (TWL00636 and TWL00811).
 
 Every flag is a lead for checking, not a finding of fault.
 
