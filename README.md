@@ -163,7 +163,10 @@ uv run sos ingest --refresh                    # force re-download
 make nrt                                       # one live-feed snapshot
 ops/install_nrt_poller.sh                      # macOS: snapshot every 15 min via launchd
 ops/install_nrt_poller.sh --uninstall          # stop polling
+make nrt-sync                                  # load the cloud poller's history (nrt-data branch)
 ```
+
+A GitHub Actions job (`.github/workflows/nrt-poll.yml`) also polls every 15 minutes and commits only the rows that changed to the `nrt-data` branch, so the record no longer depends on a laptop being awake. See [docs/NRT_CLOUD.md](docs/NRT_CLOUD.md).
 
 The live feeds keep no history, so polling is the only way to build a record that can be checked against the EA's later releases. Poll logs go to `data/logs/nrt.log`. API calls are throttled to one every 0.5 s per host, and the code backs off on 429/503 responses, honouring `Retry-After` when the server sends it.
 
@@ -179,6 +182,7 @@ src/sos/
   ea_startstop.py       EA start/stop detailed data
   ea_annual.py          EA annual returns (2024+)
   nrt.py                National Storm Overflow Hub feeds (snapshot polling)
+  nrt_store.py          compact change-only store for the cloud poller, and its rebuild
   rainfall.py           EA Hydrology API rain gauges + nearest-gauge linking
   spillcount.py         12/24 spill counting
   analyse.py            recount, reconciliation, monitor flags
