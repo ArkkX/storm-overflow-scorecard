@@ -74,8 +74,10 @@ jobs:
             done
           fi
 
+      # Runs even when every feed failed (Poll exits 1), so outages are logged in polls.csv;
+      # the job still ends red because the Poll step failed.
       - name: Commit and push
-        if: env.DRY_RUN != 'true'
+        if: ${{ !cancelled() && env.DRY_RUN != 'true' && hashFiles('store/nrt/polls.csv') != '' }}
         working-directory: store
         run: |
           git config user.name "github-actions[bot]"
