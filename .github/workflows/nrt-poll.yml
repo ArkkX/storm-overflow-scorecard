@@ -41,9 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
@@ -68,6 +68,10 @@ jobs:
         run: |
           if [ -f store/nrt/polls.csv ]; then
             { echo '```'; head -1 store/nrt/polls.csv; tail -n 2 store/nrt/polls.csv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            # One annotation per company for this run, so results are visible without the logs.
+            tail -n 2 store/nrt/polls.csv | while IFS=, read -r t c st rows new chg rem lu err; do
+              echo "::notice title=nrt $c::$st at $t, rows=$rows new=$new changed=$chg removed=$rem ${err}"
+            done
           fi
 
       - name: Commit and push
@@ -87,7 +91,7 @@ jobs:
 
       - name: Keep the dry-run output
         if: env.DRY_RUN == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: nrt-dry-run
           path: store/nrt
