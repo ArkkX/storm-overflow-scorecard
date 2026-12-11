@@ -77,3 +77,23 @@ All three variants are reported in `fct_rain_model_score` so the change is visib
 - Expected dry-day starts fit 2025 and 2026 well. In 2024 they fall well short of what was observed (SWS 776 observed vs 278 expected; TWL 775 vs 511), probably because of the very wet winter of 2023/24 and high groundwater. A dry-day flag based on 2024 would be weak, and the scorecard uses 2025 onward.
 - The model only uses days with a complete rain history (97 days back). Where a gauge has gaps, spill starts on those days are left out of the observed and the expected counts alike. The flags stay fair, but they understate the problem. TWL00360 in 2026 is an example: the gauge has readings for 175 of 273 days, and the flag counts 8 of its 30 dry-day starts.
 - The nearest rain gauge can be several km away. Convective summer storms can miss it, which makes starts look dry.
+
+## How much the grades depend on the weights
+
+`make sensitivity` (or `uv run sos sensitivity --csv [--alpha 10]`) re-weights the published component scores and reports what moves. It reads the `score_overflow` snapshot that `make score` writes, re-runs no analysis, and uses the scorecard's own rules: NA components are skipped and the weights renormalised, and fewer than 3 scored components means "not graded". It tries:
+
+- **Named schemes:** drop one component (the other four get 25% each) or double one (it gets 1/3, the others 1/6 each). Ten schemes besides equal.
+- **Random weights:** 2,000 draws from a Dirichlet distribution (seed 0). With `--alpha 1` (the default) every weighting that sums to 1 is equally likely, including extreme ones: in 5% of draws one component gets more than 69%. With `--alpha 10` each weight usually stays between 11% and 30%, a "reasonable people could differ" range.
+
+Outputs in `data/reports/`: `sens_schemes.csv` (per scheme and company: score, grade counts, grade moves, D/E overflows gained and lost, Spearman rank correlation with equal weights), `sens_random_company.csv`, `sens_random_summary.csv` and `sens_overflow_stability.csv` (per overflow: score range, best and worst grade, share of draws with the same grade, share graded D or E).
+
+**Results on the 8 Dec 2026 scores (2025, 1,555 graded overflows):**
+
+- **Both companies are A under every weighting tried.** Across the ten named schemes SWS ranges from 92.9 to 95.8 and TWL from 92.9 to 95.7. Under fully random weights the lowest company score is 89.3 (TWL, below A in 0.4% of draws).
+- **The company ranking is not robust.** SWS leads TWL by 0.2 points under equal weights. TWL comes out ahead under three of the ten named schemes (double completeness, drop location, drop rain) and in 36% of fully random draws (20% at alpha 10). The scorecard should not be read as saying one company's data is better than the other's.
+- **The D grades depend on the live-feed weight, not on the weights in general.** All 11 D grades are overflows that are missing from the live feed, and 10 of them have only three scored components (count, completeness, live feed), and a completeness score below 80 (low EDM uptime). Dropping the live-feed check removes 10 of the 11 (TWL00636 stays, with 0 on location and rain too) and raises 3 others to D, 4 in all. Doubling it gives 52 D or E. Dropping the count or completeness check also gives about 55, because missing-from-feed overflows with a perfect count then average 50. So the D list is a direct result of the decision to score a missing feed as 0, which is explained above.
+- **Under moderate re-weighting the D list holds.** At alpha 10 every one of the 11 is D or E in at least 55% of draws (the five with the lowest scores in at least 91%), and no other overflow is D or E in half the draws. Under fully random weights none is D or E in every draw, because a weighting that puts almost everything on the count check gives each of them an A.
+- **Most overflow grades are stable.** 355 overflows score 100 on every scored component and can't move. Of all 1,555, 1,036 (67%) keep their equal-weights grade in at least 90% of fully random draws, and 1,179 (76%) at alpha 10. The moves are mostly overflows sitting at a grade boundary: many A grades are exactly 90.0 (four components at 100, rain independence at 50), and any extra weight on rain drops them to B.
+- **Overflow rankings mostly hold.** The Spearman correlation with the equal-weights scores is 0.84 to 1.00 for every scheme except dropping completeness (0.78), probably because many overflows tie on the other components and completeness is what separates them.
+
+In short: the A grades for both companies and the D list are sound, but the D list stands or falls with the missing-feed decision, and the 0.2-point gap between the companies is within the noise of the weighting choice.
