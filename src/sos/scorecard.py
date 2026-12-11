@@ -317,7 +317,7 @@ def build(con, cfg: dict | None = None) -> dict[str, pd.DataFrame]:
     active = None
     if cfg.get("missing_feed_needs_later_discharges", True) and _has(con, "ea_startstop_events"):
         a = con.execute("""SELECT company_code, overflow_id, max(start_utc) AS last_start FROM ea_startstop_events
-                           WHERE year(start_utc) > ? GROUP BY 1, 2""", [yr]).df()
+                           WHERE year(start_utc) > ? AND duration_s > 0 GROUP BY 1, 2""", [yr]).df()
         active = {(x.company_code, x.overflow_id): x.last_start for x in a.itertuples(index=False)}
     resp = _df(con, "fct_rain_response", "SELECT * FROM fct_rain_response WHERE year >= ?", [yr])
     lr = _df(con, "fct_long_record_rain", "SELECT * FROM fct_long_record_rain")
