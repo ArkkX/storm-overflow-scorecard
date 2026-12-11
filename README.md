@@ -2,6 +2,8 @@
 
 An independent data-quality scorecard for storm overflow (sewage spill) monitoring data, covering Thames Water and Southern Water. It rebuilds the official spill counts from the Environment Agency's raw records, checks them against the annual returns and the companies' live feeds, models spills against rainfall, and scores how far each overflow's published data can be trusted.
 
+[![tests](https://github.com/ArkkX/storm-overflow-scorecard/actions/workflows/tests.yml/badge.svg)](https://github.com/ArkkX/storm-overflow-scorecard/actions/workflows/tests.yml)
+
 **Python · DuckDB · Parquet · statsmodels · scikit-learn · Streamlit** · 70 tests
 
 ![Dashboard: company comparison](docs/img/company.png)
@@ -188,5 +190,7 @@ data/                   raw downloads, DuckDB, Parquet (git-ignored)
 Designed and directed by Aasrit: the question, the scope, the choice of sources and the judgement calls in the scorecard (such as fixing the rain model before scoring, and scoring overflows missing from the live feed as 0) were theirs, and every result was run and reviewed on their machine. [Claude](https://claude.ai) (Anthropic) was used as a coding and writing assistant and drafted much of the code and documentation under that direction.
 
 ## Licences and attribution
+
+The code is released under the [MIT Licence](LICENSE). The data it downloads keeps its own licence:
 
 Contains Environment Agency information © Environment Agency and/or database right, licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains Thames Water and Southern Water storm overflow activity data, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spill counting method as defined by Ofwat/Environment Agency. See `docs/SOURCES.md` for details.
