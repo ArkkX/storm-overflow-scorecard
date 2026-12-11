@@ -138,7 +138,7 @@ def run(ov: pd.DataFrame, cfg: dict | None = None, draws: int = 2000, seed: int 
                      "share_draws_ranked_first": float((comp_scores.idxmax(axis=1) == co).mean()),
                      "d_or_e_p05": float(np.quantile((np.isin(GR[comp == co], LOW_GRADES)).sum(axis=0), 0.05)),
                      "d_or_e_p95": float(np.quantile((np.isin(GR[comp == co], LOW_GRADES)).sum(axis=0), 0.95)),
-                     "same_grade_as_equal_mean_share": float((GR[comp == co] == base_g[comp == co, None])[graded[comp == co]].mean())})
+                     "same_grade_as_equal_mean_share": _share_same(GR[comp == co], base_g[comp == co], graded[comp == co])})
     rnd_company = pd.DataFrame(crow)
 
     low_share = np.isin(GR, LOW_GRADES).mean(axis=1)
@@ -175,6 +175,11 @@ def run(ov: pd.DataFrame, cfg: dict | None = None, draws: int = 2000, seed: int 
                          ((low_share[m] > 0) & ~np.isin(base_g[m], LOW_GRADES)).sum())})
     return {"sens_schemes": sch, "sens_random_company": rnd_company,
             "sens_random_summary": pd.DataFrame(summ), "sens_overflow_stability": stab}
+
+
+def _share_same(gr: np.ndarray, g0: np.ndarray, graded: np.ndarray) -> float:
+    same = (gr == g0[:, None])[graded]
+    return float(same.mean()) if same.size else np.nan
 
 
 _ORDER = {"A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "not graded": -1}

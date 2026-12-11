@@ -30,6 +30,8 @@ The scored year is 2025. That is the latest year with both an EA annual return a
 
 Since 1 January 2025, English sewerage companies must publish every storm overflow discharge within an hour ([Water Industry Act 1991, s.141DA](https://www.legislation.gov.uk/ukpga/1991/56/section/141DA)). The Act doesn't name the National Storm Overflow Hub feed and allows exceptions by regulation, so an overflow in the annual return that never appears in the feed is strong evidence of a gap in the published data, not proof of a breach. Aasrit decided to keep it at 0 on 8 Dec 2026.
 
+**Only where the overflow is still operating.** The feed has only been polled since 3 December 2026, nearly a year after the end of the 2025 score year, so absence from today's feed says nothing about 2025 for an overflow that has since closed or changed ID. A missing overflow therefore scores 0 only when the EA start/stop data shows it discharging after the score year (in 2026). Otherwise the live-feed check is not scored, and the overflow gets a `suspect_missing_from_live_feed_not_scored` flag that keeps it visible. Set `scorecard.missing_feed_needs_later_discharges: false` to go back to scoring every missing overflow 0.
+
 ### Why equal weights
 
 No source tells us that one failure mode matters more than another. Equal weights are the simplest choice we can defend. The component scores are all published, so anyone can re-weight them.
