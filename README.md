@@ -2,6 +2,8 @@
 
 An independent data-quality scorecard for storm overflow (sewage spill) monitoring data, covering Thames Water and Southern Water. It rebuilds the official spill counts from the Environment Agency's raw records, checks them against the annual returns and the companies' live feeds, models spills against rainfall, and scores how far each overflow's published data can be trusted.
 
+[![tests](https://github.com/ArkkX/storm-overflow-scorecard/actions/workflows/tests.yml/badge.svg)](https://github.com/ArkkX/storm-overflow-scorecard/actions/workflows/tests.yml)
+
 **Python · DuckDB · Parquet · statsmodels · scikit-learn · Streamlit** · 70 tests
 
 ![Dashboard: company comparison](docs/img/company.png)
