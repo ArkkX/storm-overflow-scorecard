@@ -1,0 +1,92 @@
+# Data sources, confirmed 3 December 2026. See docs/SOURCES.md for evidence and licences.
+# Every URL here was opened and inspected before code was written against it.
+
+# Companies in scope. Codes are the prefixes the EA uses in "Unique ID" (e.g. TWL00002).
+companies: [TWL, SWS]
+
+company_names:
+  AWS: Anglian Water
+  DCW: Dwr Cymru Welsh Water
+  NWL: Northumbrian Water
+  SVT: Severn Trent Water
+  SBB: South West Water
+  SWS: Southern Water
+  TWL: Thames Water
+  UUP: United Utilities
+  WXW: Wessex Water
+  YWS: Yorkshire Water
+
+# Substrings in EA file names -> company code (lower-case match, first hit wins).
+file_name_company:
+  thames: TWL
+  southern: SWS
+  south west: SBB
+  anglian: AWS
+  northumbrian: NWL
+  severn: SVT
+  united utilities: UUP
+  wessex: WXW
+  yorkshire: YWS
+  welsh: DCW
+  dwr cymru: DCW
+  dcww: DCW
+
+ea_startstop:
+  # data.gov.uk: event-duration-monitoring-storm-overflow-start-stop-detailed-data (OGL v3)
+  base_url: "https://environment.data.gov.uk/api/file/download?fileDataSetId=c95ecc47-fa70-4a24-b8cc-098232987526&fileName="
+  files:
+    2024: "2024 Detailed EDM Start-Stop Data.zip"
+    2025: "2025 Detailed EDM Start-Stop Data.zip"
+    2026: "2026 Year to Sept Start-Stop Data.zip"   # partial year, Jan-Sep
+
+ea_annual:
+  # data.gov.uk: event-duration-monitoring-storm-overflows-annual-returns (OGL v3)
+  base_url: "https://environment.data.gov.uk/api/file/download?fileDataSetId=c55e170e-3c75-49a5-8026-a961ff94c8e0&fileName="
+  files:
+    2024: "EDM_2024_Storm_Overflow_Annual_Return.zip"
+    2025: "EDM_2025_Storm_Overflow_Annual_Return.zip"
+  # 2020-2023 also exist but use pre-2024 IDs and a layout not yet verified.
+
+nrt:
+  # National Storm Overflow Hub company feeds (ArcGIS Feature Services, CC BY 4.0).
+  # Each layer is a CURRENT-STATE snapshot (one row per overflow), not an event history.
+  feeds:
+    TWL: "https://services2.arcgis.com/g6o32ZDQ33GpCIu3/arcgis/rest/services/Thames_Water_Storm_Overflow_Activity_(Production)_view/FeatureServer/0"
+    SWS: "https://services-eu1.arcgis.com/6qJmARkS2dt2IjVA/arcgis/rest/services/SouthernWater_StormOverflowActivity_PROD_view/FeatureServer/0"
+    AWS: "https://services3.arcgis.com/VCOY1atHWVcDlvlJ/arcgis/rest/services/stream_service_outfall_locations_view/FeatureServer/0"
+    NWL: "https://services-eu1.arcgis.com/MSNNjkZ51iVh8yBj/arcgis/rest/services/Northumbrian_Water_Storm_Overflow_Activity_2_view/FeatureServer/0"
+    SVT: "https://services1.arcgis.com/NO7lTIlnxRMMG9Gw/arcgis/rest/services/Severn_Trent_Water_Storm_Overflow_Activity/FeatureServer/0"
+    SBB: "https://services-eu1.arcgis.com/OMdMOtfhATJPcHe3/arcgis/rest/services/NEH_outlets_PROD/FeatureServer/0"
+    UUP: "https://services5.arcgis.com/5eoLvR0f8HKb7HWP/arcgis/rest/services/United_Utilities_Storm_Overflow_Activity/FeatureServer/0"
+    WXW: "https://services.arcgis.com/3SZ6e0uCvPROr4mS/arcgis/rest/services/Wessex_Water_Storm_Overflow_Activity/FeatureServer/0"
+    YWS: "https://services-eu1.arcgis.com/1WqkK5cDKUbF0CkH/arcgis/rest/services/Yorkshire_Water_Storm_Overflow_Activity/FeatureServer/0"
+  # Only TWL and SWS schemas were inspected. Other feeds are listed for later expansion.
+
+rainfall:
+  # EA Hydrology API (OGL v3): long-run, quality-flagged rainfall. The flood-monitoring
+  # API only keeps recent data, so it is not used for 2024-2025 history.
+  base_url: "https://environment.data.gov.uk/hydrology"
+  # Keep stations within this many metres of any in-scope overflow.
+  max_station_distance_m: 10000
+  start_date: "2023-09-01"  # before the EDM data so January 2024 has 30- and 90-day antecedent rain
+  end_date: null            # null = today
+  include_15min: false      # 15-min series are ~35k rows/station/year; enable for Day 3
+
+rain_model:
+  # EA definition (blog, 28 Aug 2024): a dry day has "no rainfall above 0.25mm on that day and
+  # the preceding 24 hours". The EA does not say which clock day; we use gauge water days.
+  dry_threshold_mm: 0.25
+  # Hydrology daily totals: 09:00-09:00 water days. Whether a reading stamped D 09:00 covers the
+  # day starting or ending then, and whether 09:00 is GMT or local, is NOT documented.
+  # `sos raincheck` tests both against the 15-minute series; set these from its result.
+  day_start_hour_utc: 9
+  label_is_period_start: true
+  exclude_quality: [Suspect, Missing]
+  long_record_days: 7
+  min_spill_starts_for_auc: 10
+
+scorecard:
+  # See docs/SCORECARD.md. Code defaults live in src/sos/scorecard.py (DEFAULTS); anything set
+  # here overrides them.
+  year: 2025            # annual-return year scored (latest with both a return and start/stop data)
+  weights: {count_agreement: 0.2, completeness: 0.2, live_feed: 0.2, location: 0.2, rain_independence: 0.2}
