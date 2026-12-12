@@ -7,7 +7,7 @@ GitHub Actions instead.
 
 ## How it works
 
-`.github/workflows/nrt-poll.yml` runs `sos nrt-poll` at :07, :22, :37 and :52 past every hour, then
+`.github/workflows/nrt-poll.yml` runs `sos nrt-poll` at :04, :19, :34 and :49 past every hour, then
 commits the result to the **`nrt-data`** branch (an orphan branch: no code, only data). `main`
 stays clean.
 
