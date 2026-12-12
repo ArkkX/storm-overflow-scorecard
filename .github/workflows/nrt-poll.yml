@@ -10,7 +10,7 @@ name: Live-feed poll
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"   # off the hour, when GitHub's scheduler is least busy
+    - cron: "4,19,34,49 * * * *"   # off the hour, when GitHub's scheduler is least busy
   workflow_dispatch:
     inputs:
       dry_run:
